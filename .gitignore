@@ -340,3 +340,10 @@ ASALocalRun/
 healthchecksdb
 # Editor logs
 logs/
+
+# Kraken source clone used to build the arm64 libkraken.dylib (see CLI-GUIDE.md)
+tools/kraken/
+
+# CLI release output and personal save data (not part of the repo)
+dist/
+data/

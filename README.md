@@ -6,6 +6,10 @@ A save editor for Cyberpunk 2077, including patch 2.5. A simplified offshoot of 
 
 **What's new:** see [CHANGELOG.md](CHANGELOG.md).
 
+**No GUI? There's a CLI.** `CyberCAT.Cli/` is a console tool (`cp7save`) built on the same save logic,
+for macOS (arm64) and other platforms: load, edit, save with backups — fully scriptable. See
+[CLI-GUIDE.md](CLI-GUIDE.md) for the architecture, build instructions and the command reference.
+
 ## Features
 
 - **Saves browser:** your saves with screenshot, level, life path, play time and patch; double click to open.

@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>CyberCAT.Cli</RootNamespace>
+    <AssemblyName>cp7save</AssemblyName>
+    <Version>0.1.0</Version>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!--
+      Release is published as one framework-dependent arm64 file (needs the .NET 11 runtime, see
+      CLI-GUIDE.md): dotnet publish -c Release -r osx-arm64 -o dist -p:DebugSymbols=false -p:DebugType=none
+      The native kraken library ships embedded in the assembly and is unpacked on first use
+      (KrakenBootstrap), so the single file stays a single file.
+    -->
+    <PublishSingleFile>true</PublishSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WolvenKit\WolvenKit.RED4\WolvenKit.RED4.csproj" />
+    <ProjectReference Include="..\WolvenKit\WolvenKit.Common\WolvenKit.Common.csproj" />
+    <ProjectReference Include="..\WolvenKit\WolvenKit.Core\WolvenKit.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    Save logic shared with the GUI. These files have no WinForms dependency, so the CLI compiles
+    them as-is and behaves exactly like the editor. The two WinForms-coupled types they reference
+    (Properties.Resources, AppearanceHelper2) are replaced by the shims in Shims.cs.
+  -->
+  <ItemGroup>
+    <Compile Include="..\CP2077SaveEditor\Utils\SaveFileHelper.cs" Link="Shared\SaveFileHelper.cs" />
+    <Compile Include="..\CP2077SaveEditor\Utils\ResourceHelper.cs" Link="Shared\ResourceHelper.cs" />
+    <Compile Include="..\CP2077SaveEditor\Utils\OptimizedStatsHelper.cs" Link="Shared\OptimizedStatsHelper.cs" />
+    <Compile Include="..\CP2077SaveEditor\Utils\PerkHelper.cs" Link="Shared\PerkHelper.cs" />
+    <Compile Include="..\CP2077SaveEditor\Utils\CyberwareHelper.cs" Link="Shared\CyberwareHelper.cs" />
+    <Compile Include="..\CP2077SaveEditor\Utils\StashHelper.cs" Link="Shared\StashHelper.cs" />
+  </ItemGroup>
+
+  <!-- Game data (item classes, names, perks, ...) the shared logic loads. Embedded so the published
+       single file stays a single file; names are resources/<file>.json in the assembly manifest. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\CP2077SaveEditor\Resources\*.json">
+      <LogicalName>resources/%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <!-- arm64 kraken, embedded and unpacked by KrakenBootstrap on macOS -->
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\tools\kraken-arm64\libkraken.dylib">
+      <LogicalName>resources/kraken-arm64.dylib</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!--
+    WolvenKit.Core ships an x86_64 libkraken.dylib, which an arm64 process cannot load. On macOS the
+    build replaces it with the arm64 library (tools/kraken-arm64, compiled from WolvenKit/kraken).
+  -->
+  <!-- Same trimming the GUI release does: WolvenKit.Common's texture/mesh/database dependencies
+       are never used by the save logic, and fewer unsigned binaries mean fewer false positives. -->
+  <Import Project="..\CP2077SaveEditor\UnusedDependencies.targets" />
+
+  <!-- Native libraries the CLI never loads: wwtools (Wwise audio) and the Linux/macOS builds of
+       everything except libkraken.dylib, which saves need. Keep libkraken.dylib! -->
+  <Target Name="RemoveUnusedNativeLibraries" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'wwtools.dll' Or '%(Extension)' == '.so'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'kraken.dll'" />
+      <!-- libkraken.dylib ships embedded in the assembly (KrakenBootstrap), never as a loose file -->
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.dylib'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'DirectXTexNet' Or '%(Filename)' == 'texconv' Or '%(Filename)' == 'Ijwhost' Or ('%(Filename)%(Extension)' == 'COPYING' And $([System.String]::Copy('%(RelativePath)').StartsWith('lib')))" />
+    </ItemGroup>
+  </Target>
+
+</Project>
