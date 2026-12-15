@@ -126,6 +126,10 @@ public static class Program
             case "facts":
                 return FactsCommand.Run(options, commandArgs);
 
+            // Cross-save transfer
+            case "transfer":
+                return TransferCommand.Run(options, commandArgs);
+
             default:
                 Cli.Fail($"Unknown command '{command}'. Use -h for help.");
                 return 2;
@@ -186,11 +190,18 @@ public static class Program
               facts list            known facts with their values
               facts set <name> <value>
 
+            Cross-save transfer:
+              transfer <source-sav.dat>   copy the source's endgame state (level, attributes,
+                                          skills, perks, cyberware capacity, money, all inventory
+                                          and stash items with their stats) into the -s target.
+                                          Quests and facts stay with the target.
+
             Examples:
               cp7save -s data/ManualSave-592/sav.dat info
               cp7save -s data/ManualSave-592/sav.dat money add 50000
               cp7save -s data/ManualSave-592/sav.dat add-item 0x1E5E61D6 5 --stash
               cp7save -s data/ManualSave-592/sav.dat level set 40 --output ./edited
+              cp7save -s new/sav.dat transfer old/sav.dat --output ./merged
 
             Always keep a copy of your saves. cp7save makes backups (sav.old + sav.*.bak, last 5)
             and verifies every file it writes, but edits can still break a playthrough.
