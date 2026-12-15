@@ -41,7 +41,12 @@ GUI-проект при этом **не тронут** — он собирает
 
 **Почему arm64-kraken.** В `WolvenKit/WolvenKit.Core/lib/` лежит `libkraken.dylib` только для x86_64;
 arm64-процесс его не загружает. Исходники kraken (`github.com/WolvenKit/kraken`, GPL-3.0) клонируются
-в `tools/kraken`, там же сабмодуль `simde`, и библиотека пересобирается под arm64:
+в `tools/kraken`, там же сабмодуль `simde`, и из них собирается arm64-версия:
+
+**Готовая arm64-библиотека уже закоммичена в репозиторий**: `tools/kraken-arm64/libkraken.dylib`
+(коммит «Add arm64 libkraken.dylib for the CLI»). Для обычной сборки её не пересобирают — CLI
+встраивает её в себя при компиляции. Пересборка ниже нужна только для другой архитектуры
+(x86_64-Mac, Linux `.so`, Windows `kraken.dll`) или после обновления исходников kraken:
 
 ```bash
 git clone --depth 1 https://github.com/WolvenKit/kraken.git tools/kraken
@@ -62,7 +67,8 @@ arm64; единственный архитектурно-зависимый ко
 
 ## 2. Сборка
 
-Требования: .NET SDK 11 (или 10), git, для kraken — cmake и clang.
+Требования: .NET SDK 11 (или 10) и git. cmake/clang нужны только если пересобираешь kraken сам —
+обычно это не нужно: готовая arm64-библиотека лежит в репозитории (`tools/kraken-arm64/libkraken.dylib`).
 
 ```bash
 # 1. Сабмодуль WolvenKit (если папка пуста):
